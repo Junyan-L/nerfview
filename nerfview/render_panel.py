@@ -36,6 +36,7 @@ from jaxtyping import Float
 from rich.console import Console
 from scipy import interpolate
 from torch import Tensor
+import sunpy.visualization.colormaps as cm
 
 
 @dataclasses.dataclass
@@ -577,7 +578,8 @@ class RenderTabState:
     render_height: int = 960
 
 
-Colormaps = Literal["turbo", "viridis", "magma", "inferno", "cividis", "gray"]
+Colormaps = Literal["turbo", "viridis", "magma", "inferno", "cividis", "gray",
+                    "sdoaia94", "sdoaia131", "sdoaia171", "sdoaia193", "sdoaia211", "sdoaia304", "sdoaia335"]
 
 
 def apply_float_colormap(
@@ -602,7 +604,7 @@ def apply_float_colormap(
     image_long_max = torch.max(image_long)
     assert image_long_min >= 0, f"the min value is {image_long_min}"
     assert image_long_max <= 255, f"the max value is {image_long_max}"
-    return torch.tensor(matplotlib.colormaps[colormap].colors, device=image.device)[
+    return torch.tensor(matplotlib.colormaps[colormap](np.linspace(0, 1, 256)), device=image.device)[
         image_long[..., 0]
     ]
 
