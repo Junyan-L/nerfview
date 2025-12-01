@@ -164,14 +164,23 @@ class Renderer(threading.Thread):
                     else:
                         rendered = self.viewer.render_fn(task.camera_state, img_wh)
 
-                    self.viewer._after_render()
+                    norm = None
                     if isinstance(rendered, tuple):
                         img, depth = rendered
+                    elif isinstance(rendered, dict):
+                        img = rendered.get("image", None)
+                        depth = rendered.get("depth", None)
+                        norm = rendered.get("norm", None)
                     else:
                         img, depth = rendered, None
+                    if img is None:
+                        raise ValueError("Rendered image is None.")
+                    if norm is not None:
+                        self.viewer.render_tab_state.norm_image = norm
                     self.viewer.render_tab_state.num_view_rays_per_sec = (W * H) / (
                         time.perf_counter() - tic
                     )
+                    self.viewer._after_render()
                     # print("FPS:", 1 / (time.perf_counter() - tic))
             except InterruptRenderException:
                 continue
