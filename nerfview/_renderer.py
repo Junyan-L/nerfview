@@ -113,6 +113,8 @@ class Renderer(threading.Thread):
         return W, H
 
     def submit(self, task: RenderTask):
+        if task.camera_state is None:
+            return
         if self._task is None:
             self._task = task
         elif task.action == "update" and (
@@ -131,17 +133,19 @@ class Renderer(threading.Thread):
             while not self.is_prepared_fn():
                 time.sleep(0.1)
             if not self._render_event.wait(0.2):
-                self.submit(
-                    RenderTask("static", self.viewer.get_camera_state(self.client))
-                )
+                cam_state = self.viewer.get_camera_state(self.client)
+                if cam_state is not None:
+                    self.submit(
+                        RenderTask("static", cam_state)
+                    )
             self._render_event.clear()
             task = self._task
-            assert task is not None
+            if task is None or task.camera_state is None:
+                continue
             #  print(self._state, task.action, self.transitions[self._state][task.action])
             if self._state == "high" and task.action == "static":
                 continue
             self._state = self.transitions[self._state][task.action]
-            assert task.camera_state is not None
             try:
                 with self.lock, set_trace_context(self._may_interrupt_trace):
                     tic = time.perf_counter()
@@ -186,10 +190,14 @@ class Renderer(threading.Thread):
                 continue
             except Exception:
                 traceback.print_exc()
-                os._exit(1)
-            self.client.scene.set_background_image(
-                img,
-                format="jpeg",
-                jpeg_quality=70 if task.action in ["static", "update"] else 40,
-                depth=depth,
-            )
+                time.sleep(0.1)
+                continue
+            try:
+                self.client.scene.set_background_image(
+                    img,
+                    format="jpeg",
+                    jpeg_quality=70 if task.action in ["static", "update"] else 40,
+                    depth=depth,
+                )
+            except Exception:
+                pass

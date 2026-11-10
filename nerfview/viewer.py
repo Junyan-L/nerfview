@@ -189,8 +189,8 @@ class Viewer(object):
         clients = self.server.get_clients()
         for client_id in clients:
             camera_state = self.get_camera_state(clients[client_id])
-            assert camera_state is not None
-            self._renderers[client_id].submit(RenderTask("rerender", camera_state))
+            if camera_state is not None and client_id in self._renderers:
+                self._renderers[client_id].submit(RenderTask("rerender", camera_state))
 
     def _disconnect_client(self, client: viser.ClientHandle):
         client_id = client.client_id
@@ -209,24 +209,30 @@ class Viewer(object):
             self._last_move_time = time.perf_counter()
             with self.server.atomic():
                 camera_state = self.get_camera_state(client)
-                self._renderers[client_id].submit(RenderTask("move", camera_state))
+                if camera_state is not None:
+                    self._renderers[client_id].submit(RenderTask("move", camera_state))
 
-    def get_camera_state(self, client: viser.ClientHandle) -> CameraState:
+    def get_camera_state(self, client: viser.ClientHandle) -> Optional[CameraState]:
         camera = client.camera
-        c2w = np.concatenate(
-            [
-                np.concatenate(
-                    [vt.SO3(camera.wxyz).as_matrix(), camera.position[:, None]], 1
-                ),
-                [[0, 0, 0, 1]],
-            ],
-            0,
-        )
-        return CameraState(
-            fov=camera.fov,
-            aspect=camera.aspect,
-            c2w=c2w,
-        )
+        if hasattr(camera, "_state") and getattr(camera._state, "update_timestamp", 0.0) == 0.0:
+            return None
+        try:
+            c2w = np.concatenate(
+                [
+                    np.concatenate(
+                        [vt.SO3(camera.wxyz).as_matrix(), camera.position[:, None]], 1
+                    ),
+                    [[0, 0, 0, 1]],
+                ],
+                0,
+            )
+            return CameraState(
+                fov=camera.fov,
+                aspect=camera.aspect,
+                c2w=c2w,
+            )
+        except (AssertionError, ZeroDivisionError, AttributeError):
+            return None
 
     def update(self, step: int, num_train_rays_per_step: int):
         if self.mode == "rendering":
@@ -264,10 +270,10 @@ class Viewer(object):
                 clients = self.server.get_clients()
                 for client_id in clients:
                     camera_state = self.get_camera_state(clients[client_id])
-                    assert camera_state is not None
-                    self._renderers[client_id].submit(
-                        RenderTask("update", camera_state)
-                    )
+                    if camera_state is not None and client_id in self._renderers:
+                        self._renderers[client_id].submit(
+                            RenderTask("update", camera_state)
+                        )
 
     def _after_render(self):
         # This function will be called each time render_fn is called.
