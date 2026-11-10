@@ -159,9 +159,9 @@ class Viewer(object):
             viewer_res_slider = self.server.gui.add_slider(
                 "Viewer Res",
                 min=64,
-                max=2048,
+                max=4096,
                 step=1,
-                initial_value=2048,
+                initial_value=1600,
                 hint="Maximum resolution of the viewer rendered image.",
             )
 

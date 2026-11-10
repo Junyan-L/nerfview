@@ -571,7 +571,7 @@ class RenderTabState:
     preview_fov: float = 0.0
     preview_time: float = 0.0
     preview_aspect: float = 1.0
-    viewer_res: int = 2048
+    viewer_res: int = 1600
     viewer_width: int = 1280
     viewer_height: int = 960
     render_width: int = 1280
@@ -634,7 +634,7 @@ def populate_general_render_tab(
     with folder:
         fov_degrees_slider = server.gui.add_slider(
             "FOV",
-            initial_value=50.0,
+            initial_value=float(getattr(render_tab_state, "fov", 50.0)),
             min=0.1,
             max=175.0,
             step=0.01,
@@ -662,6 +662,7 @@ def populate_general_render_tab(
             for client in server.get_clients().values():
                 client.camera.fov = fov_radians
             camera_path.default_fov = fov_radians
+            render_tab_state.fov = fov_degrees_slider.value
 
             # Updating the aspect ratio will also re-render the camera frustums.
             # Could rethink this.

@@ -73,7 +73,7 @@ class Renderer(threading.Thread):
         transitions: dict[RenderState, dict[RenderAction, RenderState]] = {
             s: {a: s for a in get_args(RenderAction)} for s in get_args(RenderState)
         }
-        transitions["low_move"]["static"] = "low_static"
+        transitions["low_move"]["static"] = "high"
         transitions["low_static"]["static"] = "high"
         transitions["low_static"]["update"] = "high"
         transitions["low_static"]["move"] = "low_move"
@@ -89,27 +89,21 @@ class Renderer(threading.Thread):
         return self._may_interrupt_trace
 
     def _get_img_wh(self, aspect: float) -> Tuple[int, int]:
-        # we always trade off speed for quality
         max_img_res = self.viewer.render_tab_state.viewer_res
-        # if self._state in ["high"]:
-        H = max_img_res
+        if self._state in ["high"]:
+            res = max_img_res
+        elif self._state in ["low_move", "low_static"]:
+            # During interaction (camera move), render 3D scene at up to 800px
+            # for fast interactive responsiveness, then automatically upgrade to
+            # high (viewer_res, default 1600) once motion stops.
+            res = min(max_img_res, 800)
+        else:
+            res = max_img_res
+        H = res
         W = int(H * aspect)
-        if W > max_img_res:
-            W = max_img_res
+        if W > res:
+            W = res
             H = int(W / aspect)
-        # elif self._state in ["low_move", "low_static"]:
-        #     num_view_rays_per_sec = self.viewer.render_tab_state.num_view_rays_per_sec
-        #     target_fps = self._target_fps
-        #     num_viewer_rays = num_view_rays_per_sec / target_fps
-        #     H = (num_viewer_rays / aspect) ** 0.5
-        #     H = int(round(H, -1))
-        #     H = max(min(max_img_res, H), 30)
-        #     W = int(H * aspect)
-        #     if W > max_img_res:
-        #         W = max_img_res
-        #         H = int(W / aspect)
-        # else:
-        #     raise ValueError(f"Unknown state: {self._state}.")
         return W, H
 
     def submit(self, task: RenderTask):
@@ -196,7 +190,7 @@ class Renderer(threading.Thread):
                 self.client.scene.set_background_image(
                     img,
                     format="jpeg",
-                    jpeg_quality=70 if task.action in ["static", "update"] else 40,
+                    jpeg_quality=95 if task.action in ["static", "update"] else 80,
                     depth=depth,
                 )
             except Exception:
