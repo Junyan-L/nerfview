@@ -1443,9 +1443,10 @@ def populate_general_render_tab(
         else:
             dump_video()
 
-    camera_path = CameraPath(server, duration_number)
+    camera_path = CameraPath(server, duration_number, time_enabled=time_enabled)
     camera_path.tension = tension_slider.value
     camera_path.default_fov = fov_degrees_slider.value / 180.0 * np.pi
     camera_path.default_transition_sec = transition_sec_number.value
+    handles["camera_path"] = camera_path
 
     return handles

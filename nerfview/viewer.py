@@ -176,14 +176,17 @@ class Viewer(object):
         extra_handles = self._rendering_tab_handles.copy()
         if self.mode == "training":
             extra_handles.update(self._training_tab_handles)
+        time_enabled = hasattr(self.render_tab_state, "time") or hasattr(self.render_tab_state, "min_time")
         handles = populate_general_render_tab(
             self.server,
             output_dir=self.output_dir,
             folder=self._rendering_folder,
             render_tab_state=self.render_tab_state,
             extra_handles=extra_handles,
+            time_enabled=time_enabled,
         )
         self._rendering_tab_handles.update(handles)
+        self.camera_path = handles.get("camera_path", None)
 
     def rerender(self, _):
         clients = self.server.get_clients()
