@@ -1,3 +1,8 @@
+# Modified by the ASTER project to identify third-party portions in this example.
+# The rotation_6d_to_matrix helper is adapted from PyTorch3D (BSD-3-Clause).
+# Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved.
+# See examples/LICENSE-PyTorch3D.txt for the full notice.
+
 import random
 
 import numpy as np

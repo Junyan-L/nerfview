@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# Modified by the ASTER project to handle structured results, interactive resolution and camera readiness.
+
 """
 Modified from nerfview/_renderer.py
 """

@@ -12,6 +12,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+# SPDX-License-Identifier: Apache-2.0
+# Modified by the ASTER project for AIA color maps, field of view and timed camera paths.
+
 from __future__ import annotations
 
 import colorsys

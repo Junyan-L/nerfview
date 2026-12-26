@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# Modified by the ASTER project to expose timed camera paths and defer rendering until cameras are ready.
+
 import dataclasses
 import time
 from pathlib import Path
